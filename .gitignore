@@ -1,3 +1,14 @@
+# Secrets - never commit
 .env
-node_modules
-build
+
+# Node
+node_modules/
+dist/
+npm-debug.log*
+
+# Prisma
+prisma/*.db
+
+# Leftovers from the previous SQLite build
+*.db
+*.sqlite3

@@ -1,0 +1,68 @@
+// msg-tagger data model.
+//
+// Discord snowflakes are stored as VarChar(20), not BigInt: discord.js hands
+// them over as strings, they exceed Number.MAX_SAFE_INTEGER, and BigInt would
+// only add serialisation friction for no gain.
+
+generator client {
+    provider = "prisma-client-js"
+}
+
+datasource db {
+    provider = "postgresql"
+    url      = env("DATABASE_URL")
+}
+
+/// Per-guild configuration. A guild with no row here uses the defaults.
+model GuildSettings {
+    guildId           String   @id @map("guild_id") @db.VarChar(20)
+    /// Forum channel that tagged messages are mirrored into. Null disables mirroring.
+    mirrorForumId     String?  @map("mirror_forum_id") @db.VarChar(20)
+    /// One of: everyone | manage_messages | role
+    tagPermissionMode String   @default("everyone") @map("tag_permission_mode") @db.VarChar(32)
+    tagRoleId         String?  @map("tag_role_id") @db.VarChar(20)
+    createdAt         DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+    @@map("guild_settings")
+}
+
+/// A tag name, unique within a guild. Names are lowercased and slugified.
+model Tag {
+    id        Int      @id @default(autoincrement())
+    guildId   String   @map("guild_id") @db.VarChar(20)
+    name      String   @db.VarChar(32)
+    color     String?  @db.VarChar(7)
+    createdBy String   @map("created_by") @db.VarChar(20)
+    createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+    messageTags MessageTag[]
+
+    @@unique([guildId, name], map: "uq_tag_guild_name")
+    @@index([guildId], map: "ix_tag_guild_id")
+    @@map("tag")
+}
+
+/// One tag attached to one message.
+model MessageTag {
+    id              Int      @id @default(autoincrement())
+    tagId           Int      @map("tag_id")
+    guildId         String   @map("guild_id") @db.VarChar(20)
+    channelId       String   @map("channel_id") @db.VarChar(20)
+    messageId       String   @map("message_id") @db.VarChar(20)
+    messageAuthorId String   @map("message_author_id") @db.VarChar(20)
+    taggedBy        String   @map("tagged_by") @db.VarChar(20)
+    taggedAt        DateTime @default(now()) @map("tagged_at") @db.Timestamptz(6)
+    excerpt         String   @default("") @db.VarChar(200)
+    jumpUrl         String   @default("") @map("jump_url") @db.VarChar(255)
+    /// Set when the source message is deleted, so search can skip it.
+    orphaned        Boolean  @default(false)
+
+    tag Tag @relation(fields: [tagId], references: [id], onDelete: Cascade)
+
+    @@unique([tagId, messageId], map: "uq_message_tag_tag_message")
+    // The exact shape of the /find query: newest-first within (guild, tag).
+    @@index([guildId, tagId, taggedAt(sort: Desc)], map: "ix_message_tag_guild_tag_time")
+    @@index([messageId], map: "ix_message_tag_message_id")
+    @@index([guildId, messageAuthorId], map: "ix_message_tag_guild_author")
+    @@map("message_tag")
+}

@@ -1,0 +1,37 @@
+{
+  "name": "msg-tagger",
+  "version": "1.0.0",
+  "description": "msg-tagger — tag individual Discord messages and search them by tag.",
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
+  "main": "dist/index.js",
+  "scripts": {
+    "build": "prisma generate && tsc -p tsconfig.json",
+    "start": "node dist/index.js",
+    "dev": "npm run build && node dist/index.js",
+    "invite": "npm run build && node dist/index.js --invite-url",
+    "generate": "prisma generate",
+    "migrate": "prisma migrate deploy",
+    "migrate:dev": "prisma migrate dev",
+    "migrate:status": "prisma migrate status",
+    "studio": "prisma studio",
+    "lint": "prisma generate && tsc -p tsconfig.json --noEmit",
+    "clean": "node -e \"require('fs').rmSync('dist',{recursive:true,force:true})\"",
+    "sync": "npm run build && node dist/index.js --sync-only",
+    "start:nosync": "node dist/index.js --no-sync"
+  },
+  "dependencies": {
+    "@prisma/client": "^5.20.0",
+    "discord.js": "^14.16.0",
+    "dotenv": "^16.4.5",
+    "pino": "^9.4.0",
+    "pino-pretty": "^11.2.2"
+  },
+  "devDependencies": {
+    "@types/node": "^22.5.0",
+    "prisma": "^5.20.0",
+    "typescript": "^5.6.0"
+  }
+}
